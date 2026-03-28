@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MessageFlow</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#08090f;--s1:#0f1219;--s2:#161c28;--s3:#1e2535;
+  --b1:#222b3d;--b2:#2c3a55;
+  --a:#3d7aff;--a2:#6f4fff;--a3:#3dffd0;
+  --wa:#25d366;--tg:#2aabee;
+  --txt:#e8eeff;--dim:#5d6e92;--dim2:#8494b8;
+  --ok:#22c55e;--err:#f1455c;--warn:#f59e0b;
+  --r:13px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{font-family:'Heebo',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;direction:rtl;}
+
+/* ═══════════════════════════════
+   AUTH SCREEN
+═══════════════════════════════ */
+#authScreen{
+  display:flex;align-items:center;justify-content:center;
+  min-height:100vh;padding:20px;
+  background:
+    radial-gradient(ellipse 60% 50% at 20% 20%, #3d7aff18 0%, transparent 70%),
+    radial-gradient(ellipse 50% 60% at 80% 80%, #6f4fff14 0%, transparent 70%),
+    var(--bg);
+}
+.auth-box{
+  width:100%;max-width:420px;
+  background:var(--s1);border:1px solid var(--b1);
+  border-radius:20px;padding:36px 32px;
+  box-shadow:0 24px 80px #0009;
+  animation:authIn .5s cubic-bezier(.34,1.3,.64,1);
+}
+@keyframes authIn{from{opacity:0;transform:translateY(20px) scale(.97);}to{opacity:1;transform:none;}}
+.auth-logo{display:flex;align-items:center;gap:11px;margin-bottom:28px;}
+.auth-logo-mark{
+  width:44px;height:44px;
+  background:linear-gradient(135deg,var(--a),var(--a2));
+  border-radius:13px;display:flex;align-items:center;justify-content:center;
+  font-size:20px;box-shadow:0 6px 20px #3d7aff44;
+}
+.auth-logo-name{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;
+  background:linear-gradient(135deg,var(--a),var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.auth-tabs{display:flex;gap:4px;background:var(--s2);border-radius:10px;padding:4px;margin-bottom:24px;}
+.auth-tab{flex:1;padding:8px;border:none;background:transparent;border-radius:7px;
+  cursor:pointer;font-family:'Heebo',sans-serif;font-size:13px;font-weight:700;color:var(--dim);transition:.2s;}
+.auth-tab.on{background:var(--s3);color:var(--txt);box-shadow:0 2px 10px #0005;}
+.auth-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:6px;}
+.auth-sub{font-size:13px;color:var(--dim2);margin-bottom:22px;line-height:1.5;}
+.fg{margin-bottom:14px;}
+.fg label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--dim);margin-bottom:6px;}
+.fg input{width:100%;background:var(--s2);border:1.5px solid var(--b1);border-radius:9px;padding:11px 13px;
+  color:var(--txt);font-family:'Heebo',sans-serif;font-size:14px;outline:none;transition:.2s;}
+.fg input:focus{border-color:var(--a);box-shadow:0 0 0 3px #3d7aff20;}
+.fg input::placeholder{color:var(--dim);}
+.auth-err{background:#f1455c18;border:1px solid #f1455c44;border-radius:8px;padding:10px 13px;
+  font-size:13px;font-weight:600;color:var(--err);margin-bottom:14px;display:none;}
+.auth-btn{width:100%;padding:13px;
+  background:linear-gradient(135deg,var(--a),var(--a2));
+  border:none;border-radius:9px;color:#fff;
+  font-family:'Heebo',sans-serif;font-size:15px;font-weight:800;
+  cursor:pointer;transition:.2s;margin-top:4px;}
+.auth-btn:hover{opacity:.88;transform:translateY(-1px);}
+.auth-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.invite-hint{margin-top:16px;padding:11px 13px;background:var(--s2);border:1px solid var(--b1);
+  border-radius:8px;font-size:12px;color:var(--dim2);line-height:1.6;}
+.invite-hint b{color:var(--a);}
+
+/* ═══════════════════════════════
+   APP SCREEN
+═══════════════════════════════ */
+#appScreen{display:none;}
+
+header{
+  background:linear-gradient(180deg,var(--s1)e0,transparent);
+  backdrop-filter:blur(24px);border-bottom:1px solid var(--b1);
+  padding:13px 24px;display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:200;
+}
+.hlogo{display:flex;align-items:center;gap:10px;}
+.hlogo-mark{width:34px;height:34px;background:linear-gradient(135deg,var(--a),var(--a2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 4px 14px #3d7aff44;}
+.hlogo-name{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;background:linear-gradient(135deg,var(--a),var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hright{display:flex;align-items:center;gap:9px;}
+.hpill{background:var(--s2);border:1px solid var(--b1);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--dim);display:flex;align-items:center;gap:5px;}
+.hpill b{color:var(--txt);font-weight:700;}
+.user-badge{display:flex;align-items:center;gap:8px;background:var(--s2);border:1px solid var(--b1);border-radius:22px;padding:5px 12px 5px 5px;}
+.user-avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--a),var(--a2));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;}
+.user-name{font-size:13px;font-weight:600;}
+.logout-btn{background:transparent;border:none;cursor:pointer;color:var(--dim);font-size:13px;padding:0;font-family:'Heebo',sans-serif;}
+.logout-btn:hover{color:var(--err);}
+.api-btn{background:linear-gradient(135deg,var(--a),var(--a2));border:none;border-radius:8px;padding:7px 13px;color:#fff;font-family:'Heebo',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:.2s;}
+.api-btn:hover{opacity:.85;}
+@media(max-width:600px){.hpill{display:none;}}
+@media(max-width:480px){header{padding:11px 14px;} .hlogo-name{font-size:15px;}}
+
+/* ═══════════════════════════════
+   LAYOUT
+═══════════════════════════════ */
+.wrap{max-width:1160px;margin:0 auto;padding:26px 20px;display:grid;grid-template-columns:1fr 410px;gap:22px;}
+@media(max-width:940px){.wrap{grid-template-columns:1fr;}}
+@media(max-width:480px){.wrap{padding:14px 12px;}}
+
+/* ═══════════════════════════════
+   CARDS
+═══════════════════════════════ */
+.card{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);padding:22px;}
+.card+.card{margin-top:18px;}
+.ch{display:flex;align-items:center;gap:9px;margin-bottom:20px;}
+.ci{width:31px;height:31px;border-radius:9px;background:var(--s2);border:1px solid var(--b1);display:flex;align-items:center;justify-content:center;font-size:14px;}
+.ct{font-size:15px;font-weight:700;}
+
+/* ═══════════════════════════════
+   MODAL
+═══════════════════════════════ */
+.ov{position:fixed;inset:0;background:#000c;backdrop-filter:blur(8px);z-index:300;display:none;align-items:center;justify-content:center;padding:16px;}
+.ov.open{display:flex;}
+.modal{background:var(--s1);border:1px solid var(--b2);border-radius:18px;width:100%;max-width:580px;max-height:90vh;overflow-y:auto;padding:26px;}
+.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.mt{font-size:17px;font-weight:800;}
+.mbtn{background:var(--s2);border:1px solid var(--b1);border-radius:7px;padding:6px 12px;cursor:pointer;color:var(--dim);font-size:13px;font-family:'Heebo',sans-serif;}
+
+.step{background:var(--s2);border:1px solid var(--b1);border-radius:10px;padding:13px;margin-bottom:9px;}
+.sr{display:flex;align-items:flex-start;gap:7px;}
+.sn{width:23px;height:23px;min-width:23px;background:linear-gradient(135deg,var(--a),var(--a2));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;margin-top:1px;}
+.st{font-size:13px;line-height:1.7;}
+.st code{background:#ffffff10;padding:2px 7px;border-radius:5px;font-family:monospace;font-size:12px;color:var(--a3);}
+.psec{border-top:1px solid var(--b1);margin:18px 0 14px;padding-top:16px;}
+.ph{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin-bottom:12px;}
+.pd{width:9px;height:9px;border-radius:50%;}
+
+/* ═══════════════════════════════
+   FORM
+═══════════════════════════════ */
+.fg2{margin-bottom:15px;}
+.fg2 label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--dim);margin-bottom:6px;}
+.fg2 input,.fg2 textarea{width:100%;background:var(--s2);border:1.5px solid var(--b1);border-radius:9px;padding:11px 13px;color:var(--txt);font-family:'Heebo',sans-serif;font-size:14px;outline:none;transition:.2s;direction:rtl;}
+.fg2 input:focus,.fg2 textarea:focus{border-color:var(--a);box-shadow:0 0 0 3px #3d7aff18;}
+.fg2 textarea{resize:vertical;min-height:98px;line-height:1.6;}
+input[type="date"]::-webkit-calendar-picker-indicator,input[type="time"]::-webkit-calendar-picker-indicator{filter:invert(.4);cursor:pointer;}
+
+.pr{display:flex;gap:9px;}
+.pb{flex:1;background:var(--s2);border:2px solid var(--b1);border-radius:9px;padding:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;font-family:'Heebo',sans-serif;font-size:13px;font-weight:700;color:var(--dim);transition:.2s;}
+.pb:hover{border-color:var(--b2);}
+.pb.wa{border-color:var(--wa);background:#25d36618;color:var(--wa);}
+.pb.tg{border-color:var(--tg);background:#2aabee18;color:var(--tg);}
+
+.ubox{border:2px dashed var(--b1);border-radius:9px;padding:18px;text-align:center;cursor:pointer;transition:.2s;position:relative;overflow:hidden;}
+.ubox:hover{border-color:var(--a);background:#3d7aff08;}
+.ubox input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+#imgP{width:100%;max-height:150px;object-fit:cover;border-radius:7px;margin-top:10px;display:none;}
+.rimg{background:#f1455e18;border:1px solid #f1455e44;border-radius:6px;padding:4px 10px;font-size:12px;color:var(--err);cursor:pointer;margin-top:6px;display:none;font-family:'Heebo',sans-serif;}
+.ch2{text-align:left;font-size:11px;color:var(--dim);margin-top:3px;}
+.dtr{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(max-width:380px){.dtr{grid-template-columns:1fr;}}
+.div{display:flex;align-items:center;gap:10px;margin:16px 0 13px;color:var(--dim);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+.div::before,.div::after{content:'';flex:1;height:1px;background:var(--b1);}
+
+.bmain{width:100%;padding:13px;background:linear-gradient(135deg,var(--a),var(--a2));border:none;border-radius:9px;color:#fff;font-family:'Heebo',sans-serif;font-size:15px;font-weight:800;cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;gap:8px;}
+.bmain:hover{opacity:.88;transform:translateY(-1px);}
+.bmain:active{transform:none;}
+.bmain:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+
+.wbar{background:#f59e0b18;border:1px solid #f59e0b44;color:var(--warn);border-radius:9px;padding:10px 13px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px;margin-bottom:15px;}
+
+/* ═══════════════════════════════
+   SCHEDULE LIST
+═══════════════════════════════ */
+.tabs{display:flex;gap:3px;background:var(--s2);border-radius:9px;padding:4px;margin-bottom:15px;}
+.tab{flex:1;padding:7px 4px;border:none;background:transparent;border-radius:6px;cursor:pointer;font-family:'Heebo',sans-serif;font-size:12px;font-weight:700;color:var(--dim);transition:.2s;}
+.tab.on{background:var(--s1);color:var(--txt);box-shadow:0 2px 8px #0005;}
+
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:16px;}
+.wd{background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:6px 3px;min-height:55px;text-align:center;}
+.wl{font-size:9px;font-weight:700;color:var(--dim);}
+.wn{font-size:12px;font-weight:700;margin:2px 0 3px;}
+.wd.td{border-color:var(--a)55;background:#3d7aff0a;}
+.wd.td .wl,.wd.td .wn{color:var(--a);}
+.wdot{width:5px;height:5px;border-radius:50%;margin:2px auto;}
+.wdot.wa{background:var(--wa);}
+.wdot.tg{background:var(--tg);}
+.wdot.both{background:linear-gradient(135deg,var(--wa),var(--tg));}
+
+.mi{background:var(--s2);border:1px solid var(--b1);border-radius:10px;padding:14px;animation:fu .3s ease;}
+.mi:hover{border-color:var(--b2);}
+.mi+.mi{margin-top:8px;}
+@keyframes fu{from{opacity:0;transform:translateY(-5px);}to{opacity:1;transform:none;}}
+.mi-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;flex-wrap:wrap;gap:4px;}
+.bgs{display:flex;gap:4px;flex-wrap:wrap;}
+.bg{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;}
+.bwa{background:#25d36620;color:var(--wa);border:1px solid #25d36640;}
+.btg{background:#2aabee20;color:var(--tg);border:1px solid #2aabee40;}
+.bpend{background:#f59e0b20;color:var(--warn);border:1px solid #f59e0b40;}
+.bsent{background:#22c55e20;color:var(--ok);border:1px solid #22c55e40;}
+.bfail{background:#f1455e20;color:var(--err);border:1px solid #f1455e40;}
+.bsend{background:#3d7aff20;color:var(--a);border:1px solid #3d7aff40;}
+.mi-t{font-size:11px;color:var(--dim);}
+.mi-g{font-size:11px;color:var(--dim);margin-bottom:5px;}
+.mi-txt{font-size:13px;line-height:1.5;margin-bottom:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.mi-bot{display:flex;align-items:center;justify-content:space-between;}
+.mi-lnk{font-size:12px;color:var(--a);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%;}
+.mi-acts{display:flex;gap:5px;}
+.ibtn{background:var(--s1);border:1px solid var(--b1);border-radius:6px;padding:4px 9px;cursor:pointer;font-size:12px;color:var(--dim);transition:.2s;font-family:'Heebo',sans-serif;}
+.ibtn:hover{border-color:var(--err);color:var(--err);}
+.ibtn.s{border-color:#3d7aff44;color:var(--a);}
+.ibtn.s:hover{border-color:var(--a);background:#3d7aff15;}
+
+.empty{text-align:center;padding:36px 20px;color:var(--dim);}
+.ls{max-height:480px;overflow-y:auto;}
+.ls::-webkit-scrollbar{width:3px;}
+.ls::-webkit-scrollbar-thumb{background:var(--b1);border-radius:2px;}
+
+/* ═══════════════════════════════
+   DEPLOY GUIDE
+═══════════════════════════════ */
+.dc{background:linear-gradient(135deg,#3d7aff0d,#6f4fff0a);border-color:var(--a)22 !important;}
+.ds{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--b1);}
+.ds:last-child{border-bottom:none;}
+.dn{width:25px;height:25px;min-width:25px;background:var(--a);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;}
+.dt{font-size:13px;line-height:1.7;}
+.dt code{background:#ffffff10;padding:2px 7px;border-radius:5px;font-family:monospace;font-size:12px;color:var(--a3);}
+.dt a{color:var(--a);font-weight:700;text-decoration:none;}
+.dt a:hover{text-decoration:underline;}
+.dt .tag{display:inline-block;background:var(--a)22;border:1px solid var(--a)44;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;color:var(--a);margin:2px 2px 0;}
+
+/* ═══════════════════════════════
+   TOAST
+═══════════════════════════════ */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--s1);border:1px solid var(--b2);border-radius:12px;padding:12px 22px;font-size:13px;font-weight:700;box-shadow:0 8px 40px #0009;transition:transform .35s cubic-bezier(.34,1.56,.64,1);z-index:999;white-space:nowrap;display:flex;align-items:center;gap:8px;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.toast.ok{border-color:#22c55e55;color:var(--ok);}
+.toast.err{border-color:#f1455e55;color:var(--err);}
+.toast.info{border-color:#3d7aff55;color:var(--a);}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ AUTH SCREEN ═══════════ -->
+<div id="authScreen">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="auth-logo-mark">📡</div>
+      <span class="auth-logo-name">MessageFlow</span>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab on" onclick="switchAuth('login')">כניסה</button>
+      <button class="auth-tab" onclick="switchAuth('register')">הרשמה</button>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="loginForm">
+      <div class="auth-title">ברוך הבא 👋</div>
+      <div class="auth-sub">היכנס לחשבון שלך לניהול הודעות</div>
+      <div class="auth-err" id="loginErr"></div>
+      <div class="fg"><label>שם משתמש</label><input type="text" id="lUser" placeholder="your_username" autocomplete="username"></div>
+      <div class="fg"><label>סיסמה</label><input type="password" id="lPass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <button class="auth-btn" id="loginBtn" onclick="doLogin()">כניסה →</button>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="registerForm" style="display:none;">
+      <div class="auth-title">צור חשבון 🚀</div>
+      <div class="auth-sub">הרשמה פתוחה עם קוד גישה בלבד</div>
+      <div class="auth-err" id="regErr"></div>
+      <div class="fg"><label>שם תצוגה</label><input type="text" id="rName" placeholder="ישראל ישראלי"></div>
+      <div class="fg"><label>שם משתמש</label><input type="text" id="rUser" placeholder="israel123" autocomplete="username"></div>
+      <div class="fg"><label>סיסמה (מינימום 6 תווים)</label><input type="password" id="rPass" placeholder="••••••••" autocomplete="new-password"></div>
+      <div class="fg"><label>קוד גישה</label><input type="text" id="rCode" placeholder="קבל קוד מהמנהל" onkeydown="if(event.key==='Enter')doRegister()"></div>
+      <button class="auth-btn" id="regBtn" onclick="doRegister()">צור חשבון →</button>
+      <div class="invite-hint">🔑 קוד הגישה מגיע מהאדמין של המערכת.<br>ברירת מחדל: <b>messageflow2025</b> (שנה ב-.env)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ APP SCREEN ═══════════ -->
+<div id="appScreen">
+  <header>
+    <div class="hlogo">
+      <div class="hlogo-mark">📡</div>
+      <span class="hlogo-name">MessageFlow</span>
+    </div>
+    <div class="hright">
+      <div class="hpill">⏳ <b id="hPend">0</b></div>
+      <div class="hpill">✅ <b id="hSent">0</b></div>
+      <button class="api-btn" onclick="openApi()">⚙️ API</button>
+      <div class="user-badge">
+        <div class="user-avatar" id="uAvatar">?</div>
+        <span class="user-name" id="uName"></span>
+        <button class="logout-btn" onclick="doLogout()" title="יציאה">✕</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- API MODAL -->
+  <div class="ov" id="apiOv">
+  <div class="modal">
+    <div class="mh"><div class="mt">⚙️ הגדרות API</div><button class="mbtn" onclick="closeApi()">✕</button></div>
+    <div class="ph"><div class="pd" style="background:var(--tg)"></div>Telegram Bot</div>
+    <div class="step"><div class="sr"><div class="sn">1</div><div class="st">חפש <code>@BotFather</code> בטלגרם → שלח <code>/newbot</code> → קבל Token</div></div></div>
+    <div class="step"><div class="sr"><div class="sn">2</div><div class="st">הוסף את הבוט לקבוצה/ערוץ → תן הרשאת <b>Admin</b></div></div></div>
+    <div class="step"><div class="sr"><div class="sn">3</div><div class="st">הוסף <code>@userinfobot</code> לקבוצה → שלח <code>/start</code> → קבל Chat ID</div></div></div>
+    <div class="fg2" style="margin-top:13px;"><label>Telegram Token</label><input type="password" id="tgTok" placeholder="1234567890:ABC..."></div>
+    <div class="fg2"><label>Chat ID ברירת מחדל</label><input type="text" id="tgCid" placeholder="-1001234567890"></div>
+    <div class="psec">
+      <div class="ph"><div class="pd" style="background:var(--wa)"></div>WhatsApp (CallMeBot)</div>
+    </div>
+    <div class="step"><div class="sr"><div class="sn">1</div><div class="st">שמור <code>+34 644 59 71 91</code> בטלפון ושלח: <code>I allow callmebot to send me messages</code></div></div></div>
+    <div class="step"><div class="sr"><div class="sn">2</div><div class="st">תקבל API Key תוך דקה — הזן אותו כאן</div></div></div>
+    <div class="fg2" style="margin-top:13px;"><label>מספר טלפון (+972...)</label><input type="text" id="waP" placeholder="+972501234567"></div>
+    <div class="fg2"><label>CallMeBot API Key</label><input type="password" id="waK" placeholder="123456"></div>
+    <button class="bmain" onclick="saveApi()">💾 שמור</button>
+  </div>
+  </div>
+
+  <div class="wrap">
+    <!-- LEFT: FORM -->
+    <div>
+      <div class="card">
+        <div class="ch"><div class="ci">✏️</div><div class="ct">הודעה חדשה</div></div>
+        <div id="warnBar" class="wbar" style="display:none;">⚠️ הגדר API תחילה — <span style="cursor:pointer;text-decoration:underline" onclick="openApi()">לחץ כאן</span></div>
+
+        <div class="fg2">
+          <label>פלטפורמה</label>
+          <div class="pr">
+            <button class="pb" id="bWa" onclick="togPlat('wa')">💬 WhatsApp</button>
+            <button class="pb" id="bTg" onclick="togPlat('tg')">✈️ Telegram</button>
+          </div>
+        </div>
+
+        <div class="fg2" id="cidF" style="display:none;">
+          <label>Chat ID ספציפי (אופציונלי)</label>
+          <input type="text" id="mCid" placeholder="-1001234567890">
+        </div>
+
+        <div class="fg2">
+          <label>שם לתצוגה</label>
+          <input type="text" id="mLbl" placeholder="לדוג': ערוץ עדכונים...">
+        </div>
+
+        <div class="fg2">
+          <label>טקסט</label>
+          <textarea id="mTxt" maxlength="4096" oninput="document.getElementById('ch').textContent=this.value.length" placeholder="תוכן ההודעה..."></textarea>
+          <div class="ch2"><span id="ch">0</span>/4096</div>
+        </div>
+
+        <div class="fg2">
+          <label>🔗 קישור</label>
+          <input type="url" id="mLnk" placeholder="https://...">
+        </div>
+
+        <div class="fg2">
+          <label>🖼️ תמונה</label>
+          <div class="ubox">
+            <input type="file" accept="image/*" id="imgF" onchange="handleImg(event)">
+            <div id="uIco">📎</div>
+            <div id="uHint" style="font-size:12px;color:var(--dim)">לחץ או גרור</div>
+            <img id="imgP">
+          </div>
+          <button class="rimg" id="rImgBtn" onclick="remImg()">✕ הסר</button>
+        </div>
+
+        <div class="div">זמן שליחה</div>
+        <div class="dtr">
+          <div class="fg2" style="margin-bottom:0"><label>📅 תאריך</label><input type="date" id="sD"></div>
+          <div class="fg2" style="margin-bottom:0"><label>🕐 שעה</label><input type="time" id="sT"></div>
+        </div>
+
+        <div style="margin-top:18px">
+          <button class="bmain" id="subBtn" onclick="schedMsg()">➕ הוסף לתזמון</button>
+        </div>
+      </div>
+
+      <!-- DEPLOY GUIDE -->
+      <div class="card dc">
+        <div class="ch"><div class="ci">🚀</div><div class="ct">פריסה על Railway (חינם — 24/7)</div></div>
+        <div class="ds"><div class="dn">1</div><div class="dt">הורד את קבצי השרת ← העלה ל-<a href="https://github.com" target="_blank">GitHub</a></div></div>
+        <div class="ds"><div class="dn">2</div><div class="dt">היכנס ל-<a href="https://railway.app" target="_blank">railway.app</a> ← <span class="tag">New Project</span> ← <span class="tag">Deploy from GitHub</span></div></div>
+        <div class="ds"><div class="dn">3</div><div class="dt">הגדר ב-Variables: <code>INVITE_CODE</code> (קוד לחברים) ו-<code>SESSION_SECRET</code> (מחרוזת אקראית)</div></div>
+        <div class="ds"><div class="dn">4</div><div class="dt"><span class="tag">Settings → Networking → Generate Domain</span> — שתף את הקישור עם החברים!</div></div>
+        <div class="ds"><div class="dn">5</div><div class="dt">כל חבר נרשם עם הקוד ← מגדיר API משלו ← מתזמן הודעות משלו 🎉</div></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: LIST -->
+    <div>
+      <div class="card">
+        <div class="ch"><div class="ci">📋</div><div class="ct">הודעות מתוזמנות</div></div>
+        <div class="week" id="wk"></div>
+        <div class="tabs">
+          <button class="tab on" onclick="setF('all',this)">הכל</button>
+          <button class="tab" onclick="setF('pending',this)">⏳</button>
+          <button class="tab" onclick="setF('sent',this)">✅</button>
+          <button class="tab" onclick="setF('failed',this)">❌</button>
+        </div>
+        <div class="ls"><div id="mList"><div class="empty">⏳ טוען...</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DAYS=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+let selP=[], imgFile=null, fMode='all', msgs=[];
+
+// ── INIT ──
+checkMe();
+
+async function checkMe(){
+  try{
+    const r=await fetch('/api/auth/me');
+    const d=await r.json();
+    if(d.loggedIn){ showApp(d.displayName); }
+    else{ showAuth(); }
+  }catch(e){ showAuth(); }
+}
+
+function showAuth(){ document.getElementById('authScreen').style.display='flex'; document.getElementById('appScreen').style.display='none'; }
+function showApp(name){
+  document.getElementById('authScreen').style.display='none';
+  document.getElementById('appScreen').style.display='block';
+  const initial = (name||'?')[0].toUpperCase();
+  document.getElementById('uAvatar').textContent = initial;
+  document.getElementById('uName').textContent = name||'';
+  initDT(); loadApi(); loadMsgs();
+  setInterval(loadMsgs, 30000);
+}
+
+// ── AUTH ──
+function switchAuth(m){
+  document.getElementById('loginForm').style.display = m==='login'?'block':'none';
+  document.getElementById('registerForm').style.display = m==='register'?'block':'none';
+  document.querySelectorAll('.auth-tab').forEach((t,i)=>t.classList.toggle('on',(i===0&&m==='login')||(i===1&&m==='register')));
+}
+
+async function doLogin(){
+  const u=document.getElementById('lUser').value.trim();
+  const p=document.getElementById('lPass').value;
+  const err=document.getElementById('loginErr');
+  const btn=document.getElementById('loginBtn');
+  if(!u||!p){showAErr(err,'מלא את כל השדות');return;}
+  btn.disabled=true; btn.textContent='מתחבר...';
+  try{
+    const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+    const d=await r.json();
+    if(d.ok){ showApp(d.displayName); }
+    else showAErr(err, d.error||'שגיאה');
+  }catch(e){showAErr(err,'שגיאת חיבור');}
+  btn.disabled=false; btn.textContent='כניסה →';
+}
+
+async function doRegister(){
+  const name=document.getElementById('rName').value.trim();
+  const u=document.getElementById('rUser').value.trim();
+  const p=document.getElementById('rPass').value;
+  const code=document.getElementById('rCode').value.trim();
+  const err=document.getElementById('regErr');
+  const btn=document.getElementById('regBtn');
+  if(!u||!p||!code){showAErr(err,'מלא את כל השדות');return;}
+  btn.disabled=true; btn.textContent='יוצר חשבון...';
+  try{
+    const r=await fetch('/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p,displayName:name,inviteCode:code})});
+    const d=await r.json();
+    if(d.ok){ showApp(name||u); }
+    else showAErr(err, d.error||'שגיאה');
+  }catch(e){showAErr(err,'שגיאת חיבור');}
+  btn.disabled=false; btn.textContent='צור חשבון →';
+}
+
+async function doLogout(){
+  await fetch('/api/auth/logout',{method:'POST'});
+  location.reload();
+}
+
+function showAErr(el,msg){ el.textContent=msg; el.style.display='block'; }
+
+// ── API CONFIG ──
+async function loadApi(){
+  try{
+    const r=await fetch('/api/config'); const d=await r.json();
+    const ok=(d.tgToken&&d.tgChatId)||(d.waPhone&&d.waApiKey);
+    document.getElementById('warnBar').style.display=ok?'none':'flex';
+  }catch(e){}
+}
+function openApi(){ document.getElementById('apiOv').classList.add('open'); }
+function closeApi(){ document.getElementById('apiOv').classList.remove('open'); }
+async function saveApi(){
+  const body={tgToken:document.getElementById('tgTok').value.trim(),tgChatId:document.getElementById('tgCid').value.trim(),waPhone:document.getElementById('waP').value.trim(),waApiKey:document.getElementById('waK').value.trim()};
+  const r=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if((await r.json()).ok){showToast('✅ הגדרות נשמרו','ok');closeApi();loadApi();}
+}
+
+// ── PLATFORM ──
+function togPlat(p){
+  const b=document.getElementById(p==='wa'?'bWa':'bTg');
+  const c=p==='wa'?'wa':'tg';
+  if(selP.includes(p)){selP=selP.filter(x=>x!==p);b.classList.remove(c);}
+  else{selP.push(p);b.classList.add(c);}
+  document.getElementById('cidF').style.display=selP.includes('tg')?'block':'none';
+}
+
+// ── IMAGE ──
+function handleImg(e){
+  const f=e.target.files[0];if(!f)return;
+  imgFile=f;
+  const r=new FileReader();
+  r.onload=ev=>{
+    document.getElementById('imgP').src=ev.target.result;
+    document.getElementById('imgP').style.display='block';
+    document.getElementById('rImgBtn').style.display='inline-block';
+    document.getElementById('uIco').style.display='none';
+    document.getElementById('uHint').style.display='none';
+  };
+  r.readAsDataURL(f);
+}
+function remImg(){
+  imgFile=null;
+  document.getElementById('imgP').style.display='none';
+  document.getElementById('rImgBtn').style.display='none';
+  document.getElementById('uIco').style.display='block';
+  document.getElementById('uHint').style.display='block';
+  document.getElementById('imgF').value='';
+}
+
+function initDT(){
+  const n=new Date(); n.setMinutes(n.getMinutes()+60);
+  document.getElementById('sD').value=n.toISOString().split('T')[0];
+  document.getElementById('sT').value=n.toTimeString().slice(0,5);
+}
+
+// ── SCHEDULE ──
+async function schedMsg(){
+  const txt=document.getElementById('mTxt').value.trim();
+  const lnk=document.getElementById('mLnk').value.trim();
+  const lbl=document.getElementById('mLbl').value.trim();
+  const cid=document.getElementById('mCid').value.trim();
+  const d=document.getElementById('sD').value;
+  const t=document.getElementById('sT').value;
+  if(!selP.length){showToast('⚠️ בחר פלטפורמה','err');return;}
+  if(!txt&&!lnk){showToast('⚠️ הכנס טקסט או קישור','err');return;}
+  if(!d||!t){showToast('⚠️ הגדר זמן','err');return;}
+  const dt=new Date(d+'T'+t);
+  if(dt<=new Date()){showToast('⚠️ בחר זמן עתידי','err');return;}
+  const btn=document.getElementById('subBtn');
+  btn.disabled=true; btn.textContent='שומר...';
+  try{
+    const fd=new FormData();
+    fd.append('platforms',JSON.stringify(selP));
+    fd.append('label',lbl||selP.map(p=>p==='wa'?'WhatsApp':'Telegram').join('+'));
+    fd.append('chatId',cid); fd.append('text',txt); fd.append('link',lnk);
+    fd.append('scheduledAt',dt.toISOString());
+    if(imgFile) fd.append('image',imgFile);
+    const r=await fetch('/api/messages',{method:'POST',body:fd});
+    const res=await r.json();
+    if(res.ok){showToast('✅ תוזמן!','ok');resetForm();loadMsgs();}
+    else showToast('❌ '+res.error,'err');
+  }catch(e){showToast('❌ '+e.message,'err');}
+  btn.disabled=false; btn.innerHTML='➕ הוסף לתזמון';
+}
+
+function resetForm(){
+  ['mTxt','mLnk','mLbl','mCid'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('ch').textContent='0';
+  remImg(); initDT();
+}
+
+// ── LOAD ──
+async function loadMsgs(){
+  try{
+    const r=await fetch('/api/messages');
+    msgs=await r.json();
+    renderWeek(); renderList(); updateStats();
+  }catch(e){}
+}
+
+// ── SEND NOW ──
+async function sendNow(id){
+  const b=document.querySelector(`[data-sid="${id}"]`);
+  if(b){b.disabled=true;b.textContent='שולח...';}
+  try{
+    const r=await fetch(`/api/messages/${id}/send`,{method:'POST'});
+    const d=await r.json();
+    showToast(d.ok?'✅ נשלח!':'❌ שגיאה',d.ok?'ok':'err');
+    loadMsgs();
+  }catch(e){showToast('❌ '+e.message,'err');}
+}
+
+async function delMsg(id){
+  await fetch(`/api/messages/${id}`,{method:'DELETE'});
+  showToast('🗑️ נמחק','ok'); loadMsgs();
+}
+
+// ── RENDER ──
+function renderWeek(){
+  const g=document.getElementById('wk');
+  const today=new Date(); let h='';
+  for(let i=0;i<7;i++){
+    const d=new Date(today); d.setDate(today.getDate()+i);
+    const dm=msgs.filter(m=>new Date(m.scheduled_at).toDateString()===d.toDateString()&&m.status==='pending');
+    const dots=dm.map(m=>{const p=m.platforms;const c=p.includes('wa')&&p.includes('tg')?'both':p[0];return`<div class="wdot ${c}"></div>`;}).join('');
+    h+=`<div class="wd ${i===0?'td':''}"><div class="wl">${DAYS[d.getDay()]}</div><div class="wn">${d.getDate()}</div>${dots}</div>`;
+  }
+  g.innerHTML=h;
+}
+
+function renderList(){
+  const el=document.getElementById('mList');
+  let list=msgs;
+  if(fMode==='pending') list=msgs.filter(m=>m.status==='pending');
+  if(fMode==='sent') list=msgs.filter(m=>m.status==='sent');
+  if(fMode==='failed') list=msgs.filter(m=>m.status==='failed');
+  if(!list.length){el.innerHTML=`<div class="empty">📭 אין הודעות להצגה</div>`;return;}
+  el.innerHTML=list.map(m=>{
+    const dt=new Date(m.scheduled_at);
+    const ds=dt.toLocaleDateString('he-IL',{day:'2-digit',month:'2-digit',year:'2-digit'});
+    const ts=dt.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+    const pb=m.platforms.map(p=>p==='wa'?`<span class="bg bwa">💬</span>`:`<span class="bg btg">✈️</span>`).join('');
+    const sb=m.status==='pending'?`<span class="bg bpend">⏳</span>`:m.status==='sent'?`<span class="bg bsent">✅</span>`:`<span class="bg bfail">❌</span>`;
+    const snb=m.status==='pending'?`<button class="ibtn s" data-sid="${m.id}" onclick="sendNow(${m.id})">📤 שלח</button>`:'';
+    return`<div class="mi">
+      <div class="mi-top"><div class="bgs">${pb}${sb}</div><div class="mi-t">📅 ${ds} 🕐 ${ts}</div></div>
+      <div class="mi-g">📍 ${m.label||''}</div>
+      ${m.text?`<div class="mi-txt">${m.text}</div>`:''}
+      <div class="mi-bot">${m.link?`<a class="mi-lnk" href="${m.link}" target="_blank">🔗 ${m.link}</a>`:'<span></span>'}<div class="mi-acts">${snb}<button class="ibtn" onclick="delMsg(${m.id})">🗑️</button></div></div>
+    </div>`;
+  }).join('');
+}
+
+function setF(m,b){ fMode=m; document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on')); b.classList.add('on'); renderList(); }
+function updateStats(){ document.getElementById('hPend').textContent=msgs.filter(m=>m.status==='pending').length; document.getElementById('hSent').textContent=msgs.filter(m=>m.status==='sent').length; }
+function showToast(msg,type){ const t=document.getElementById('toast'); t.textContent=msg; t.className=`toast ${type} show`; setTimeout(()=>t.classList.remove('show'),3200); }
+
+document.getElementById('apiOv').addEventListener('click',e=>{if(e.target===e.currentTarget)closeApi();});
+</script>
+</body>
+</html>
